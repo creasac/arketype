@@ -2,10 +2,12 @@
 
 An architectural display typeface built from parametric vector geometry.
 
+![Arketype Type Specimen](specimen/banner.svg)
+
 ## Features
 
 - **77 Glyphs**: Uppercase `A–Z`, lowercase `a–z`, lining numerals `0–9`, and basic punctuation (`. , : ; ! ? - – — ( ) ' " / &`).
-- **Optical Disambiguation**: Barred capital `I` paired with curved-tail lowercase `l`, sculpted `1`, and a narrower `0` distinct from capital `O`.
+- **Optical Disambiguation**: Barred capital `I` paired with curved-tail lowercase `l`, sculpted `1`, and a slashed `0` distinct from capital `O`.
 - **OpenType Kerning**: Built-in `GPOS` kerning pairs for balanced display rhythm.
 - **Production Formats**: Desktop OpenType (`.otf`), TrueType (`.ttf`), and compressed web font (`.woff2`).
 
@@ -50,6 +52,7 @@ arketype/
 │   ├── Arketype-Regular.woff2
 │   └── arketype.css
 ├── specimen/
+│   ├── banner.svg
 │   └── index.html
 ├── src/
 │   ├── build.py

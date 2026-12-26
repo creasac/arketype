@@ -19,7 +19,7 @@ def build_numerals():
     arch = 6.5
     g = {}
 
-    # ── 0 — Tall modulated oval (106u wide vs O's 120u for clear 0/O distinction) ─
+    # ── 0 — Tall modulated slashed oval (distinct from capital O) ─────────────
     ox = 8.0
     ow = 106.0
     ocx = ox + ow * 0.5  # 61.0
@@ -37,7 +37,11 @@ def build_numerals():
         f"C {o_in_r - 6.5:.1f},{y1 - hb + 0.5:.1f} {o_in_r:.1f},{y1 - 34:.1f} {o_in_r:.1f},{ym:.1f} "
         f"C {o_in_r:.1f},{y0 + 34:.1f} {o_in_r - 6.5:.1f},{y0 + hb - 0.5:.1f} {ocx:.1f},{y0 + hb - 0.5:.1f} Z"
     )
-    g["0"] = {"adv": int(ox + ow + 8), "svg": f'<path fill="currentColor" fill-rule="evenodd" d="{zero_path}"/>'}
+    zero_slash = "M 80.9,48.9 L 94.1,57.1 L 41.1,143.1 L 27.9,134.9 Z"
+    g["0"] = {
+        "adv": int(ox + ow + 8),
+        "svg": f'<path fill="currentColor" fill-rule="evenodd" d="{zero_path}"/><path fill="currentColor" d="{zero_slash}"/>',
+    }
 
     # ── 1 — Flared column + sculpted humanist top beak + grounded base bar ────
     x1 = 36.0

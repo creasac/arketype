@@ -20,14 +20,17 @@ from fontTools.misc.timeTools import timestampNow
 from fontTools.pens.areaPen import AreaPen
 from fontTools.pens.cu2quPen import Cu2QuPen
 from fontTools.pens.reverseContourPen import ReverseContourPen
+from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.t2CharStringPen import T2CharStringPen
 from fontTools.pens.transformPen import TransformPen
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.svgLib.path import parse_path
+from fontTools.ttLib import TTFont
 
 SRC_DIR = os.path.dirname(os.path.abspath(__file__))
 ROOT_DIR = os.path.dirname(SRC_DIR)
 DIST_DIR = os.path.join(ROOT_DIR, "dist")
+SPECIMEN_DIR = os.path.join(ROOT_DIR, "specimen")
 
 sys.path.insert(0, SRC_DIR)
 from letters import build_lowercase_alphabet, build_uppercase_alphabet
@@ -312,13 +315,153 @@ def compile_fonts(glyphs: dict[str, dict]) -> None:
             "}\n"
         )
 
+    banner_path = render_readme_banner(otf_path)
+
     print(
         f"Built {len(glyph_order)} glyphs -> "
         f"{os.path.relpath(otf_path, ROOT_DIR)}, "
         f"{os.path.relpath(ttf_path, ROOT_DIR)}, "
         f"{os.path.relpath(woff2_path, ROOT_DIR)}, "
-        f"{os.path.relpath(css_path, ROOT_DIR)}"
+        f"{os.path.relpath(css_path, ROOT_DIR)}, "
+        f"{os.path.relpath(banner_path, ROOT_DIR)}"
     )
+
+
+def render_readme_banner(otf_path: str) -> str:
+    """Render a self-contained vector specimen banner directly from the compiled OTF."""
+    os.makedirs(SPECIMEN_DIR, exist_ok=True)
+    font = TTFont(otf_path)
+    glyph_set = font.getGlyphSet()
+    cmap = font.getBestCmap()
+    hmtx = font["hmtx"].metrics
+
+    # Extract exact SVG path strings from the compiled CFF outlines
+    svg_paths: dict[str, str] = {}
+    for gname in font.getGlyphOrder():
+        pen = SVGPathPen(glyph_set)
+        glyph_set[gname].draw(pen)
+        svg_paths[gname] = pen.getCommands()
+
+    # Exact kerning lookup in font units
+    kern_fu = {(a, b): round(v * SCALE) for (a, b), v in KERN_SVG.items()}
+
+    def typeset_fu(text: str, extra_track: float = 0.0) -> tuple[str, float]:
+        x = 0.0
+        parts: list[str] = []
+        for idx, ch in enumerate(text):
+            gname = cmap.get(ord(ch))
+            if not gname:
+                continue
+            if idx > 0 and text[idx - 1] != " " and ch != " ":
+                x += extra_track + kern_fu.get((text[idx - 1], ch), 0.0)
+            d = svg_paths.get(gname, "")
+            if d:
+                parts.append(f'<path d="{d}" transform="translate({x:.1f} 0)"/>')
+            x += hmtx[gname][0]
+        return "".join(parts), x
+
+    def place_line(
+        text: str,
+        x: float,
+        baseline_y: float,
+        font_size_px: float,
+        color: str = "#0E0E10",
+        extra_track: float = 0.0,
+        max_width: float | None = None,
+        align: str = "left",
+    ) -> str:
+        inner, total_w = typeset_fu(text, extra_track=extra_track)
+        sc = font_size_px / UPM
+        if max_width is not None and total_w * sc > max_width:
+            sc = max_width / total_w
+        draw_x = x - (total_w * sc) if align == "right" else x
+        # Flip Y axis from font space (Y-up) to SVG space (Y-down)
+        return (
+            f'<g fill="{color}" transform="translate({draw_x:.1f} {baseline_y:.1f}) scale({sc:.5f} {-sc:.5f})">'
+            f"{inner}</g>"
+        )
+
+    W, H = 1200, 650
+    pad_x = 64.0
+    inner_w = W - pad_x * 2
+
+    hero_svg = place_line("Arketype", pad_x, 210.0, 174.0, "#0E0E10")
+    sub_svg = place_line(
+        "Arkepedia 2026 — Arts & Sciences (1985–2026)",
+        pad_x,
+        304.0,
+        44.0,
+        "#2A292E",
+        max_width=inner_w,
+    )
+
+    upper_svg = place_line(
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+        pad_x,
+        392.0,
+        46.0,
+        "#0E0E10",
+        extra_track=110.0,
+        max_width=inner_w,
+    )
+    lower_svg = place_line(
+        "abcdefghijklmnopqrstuvwxyz",
+        pad_x,
+        458.0,
+        46.0,
+        "#0E0E10",
+        extra_track=110.0,
+        max_width=inner_w,
+    )
+    num_punct_svg = place_line(
+        "0123456789   . , : ; ! ?  -  –  —  ( )  ' \"  / &",
+        pad_x,
+        524.0,
+        45.0,
+        "#0E0E10",
+        extra_track=65.0,
+        max_width=inner_w,
+    )
+
+    clarity_left = place_line("O0O  /  I1l", pad_x, 604.0, 38.0, "#0E0E10")
+    clarity_right = place_line(
+        "What's next?! (98.5 / 100)",
+        W - pad_x,
+        604.0,
+        38.0,
+        "#3A3834",
+        max_width=W - pad_x * 2 - 340.0,
+        align="right",
+    )
+
+    banner = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" aria-label="Arketype Regular display typeface specimen">
+  <rect x="1" y="1" width="{W - 2}" height="{H - 2}" rx="18" fill="#FAF7F0" stroke="#DDD6C8" stroke-width="2"/>
+
+  <!-- Top editorial header -->
+  <text x="{pad_x:.0f}" y="52" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="600" letter-spacing="1.6" fill="#6B665C">ARKETYPE REGULAR · V1.000</text>
+  <text x="{W - pad_x:.0f}" y="52" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="500" letter-spacing="1.2" fill="#6B665C">77 GLYPHS · OTF · TTF · WOFF2</text>
+  <line x1="{pad_x:.0f}" y1="70" x2="{W - pad_x:.0f}" y2="70" stroke="#E4DEC9" stroke-width="1"/>
+
+  <!-- Hero title & editorial subtitle -->
+  {hero_svg}
+  {sub_svg}
+
+  <!-- Full character set -->
+  <line x1="{pad_x:.0f}" y1="336" x2="{W - pad_x:.0f}" y2="336" stroke="#E4DEC9" stroke-width="1"/>
+  {upper_svg}
+  {lower_svg}
+  {num_punct_svg}
+
+  <!-- Optical clarity strip -->
+  <line x1="{pad_x:.0f}" y1="554" x2="{W - pad_x:.0f}" y2="554" stroke="#E4DEC9" stroke-width="1"/>
+  {clarity_left}
+  {clarity_right}
+</svg>
+"""
+    banner_path = os.path.join(SPECIMEN_DIR, "banner.svg")
+    with open(banner_path, "w", encoding="utf-8") as fh:
+        fh.write(banner)
+    return banner_path
 
 
 def main() -> None:
