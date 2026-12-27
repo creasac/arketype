@@ -5,6 +5,7 @@ Designed to harmonize directly with Arketype's 52-letter Monumental Bell alphabe
   - x-height: y = 70.8 (93.2u), Ascender: y = 26.0, Descender: y = 198.0
   - Uppercase stem ws = 28.5, horizontal bar hb = 19.5, bowl wb = 29.0, flare fl = 5.5, overshoot ov = 2.8
 """
+import math
 from letters import flared_stem
 
 
@@ -398,5 +399,288 @@ def build_punctuation():
         "L 47.5,103.0 Z"
     )
     g["&"] = {"adv": 135, "svg": f'<path fill="currentColor" fill-rule="evenodd" d="{amp_path}"/>'}
+
+    # ── % — Percent (modulated oval rings + architectural solidus) ────────────
+    def ring_oval(cx, cy, rx, ry, sw_x, sw_y):
+        k = 0.55228475
+        irx, iry = rx - sw_x, ry - sw_y
+        return (
+            f"M {cx:.1f},{cy - ry:.1f} "
+            f"C {cx + rx * k:.1f},{cy - ry:.1f} {cx + rx:.1f},{cy - ry * k:.1f} {cx + rx:.1f},{cy:.1f} "
+            f"C {cx + rx:.1f},{cy + ry * k:.1f} {cx + rx * k:.1f},{cy + ry:.1f} {cx:.1f},{cy + ry:.1f} "
+            f"C {cx - rx * k:.1f},{cy + ry:.1f} {cx - rx:.1f},{cy + ry * k:.1f} {cx - rx:.1f},{cy:.1f} "
+            f"C {cx - rx:.1f},{cy - ry * k:.1f} {cx - rx * k:.1f},{cy - ry:.1f} {cx:.1f},{cy - ry:.1f} Z "
+            f"M {cx:.1f},{cy - iry:.1f} "
+            f"C {cx - irx * k:.1f},{cy - iry:.1f} {cx - irx:.1f},{cy - iry * k:.1f} {cx - irx:.1f},{cy:.1f} "
+            f"C {cx - irx:.1f},{cy + iry * k:.1f} {cx - irx * k:.1f},{cy + iry:.1f} {cx:.1f},{cy + iry:.1f} "
+            f"C {cx + irx * k:.1f},{cy + iry:.1f} {cx + irx:.1f},{cy + iry * k:.1f} {cx + irx:.1f},{cy:.1f} "
+            f"C {cx + irx:.1f},{cy - iry * k:.1f} {cx + irx * k:.1f},{cy - iry:.1f} {cx:.1f},{cy - iry:.1f} Z"
+        )
+
+    pct_slash = "M 99.0,26.0 L 120.0,26.0 C 99.0,70.0 74.0,122.0 52.0,166.0 L 31.0,166.0 C 53.0,122.0 78.0,70.0 99.0,26.0 Z"
+    g["%"] = {
+        "adv": 152,
+        "svg": (
+            f'<path fill="currentColor" fill-rule="evenodd" d="{ring_oval(37.0, 57.5, 29.0, 31.5, 14.5, 12.0)}"/>'
+            f'<path fill="currentColor" fill-rule="evenodd" d="{ring_oval(115.0, 134.5, 29.0, 31.5, 14.5, 12.0)}"/>'
+            f'<path fill="currentColor" d="{pct_slash}"/>'
+        ),
+    }
+
+    # ── $ — Sculpted Arketype S pierced by a centered lapidary vertical bar ───
+    dollar_s = (
+        "M 107.0,45.5 "
+        "C 97.0,32.5 81.5,25.2 61.5,25.2 "
+        "C 31.5,25.2 13.5,41.0 13.5,63.5 "
+        "C 13.5,85.0 29.0,96.5 57.5,104.0 "
+        "C 78.5,109.5 87.0,115.0 87.0,127.0 "
+        "C 87.0,140.5 75.0,147.8 57.5,147.8 "
+        "C 40.5,147.8 29.0,141.5 21.0,130.5 "
+        "L 7.0,146.5 "
+        "C 17.5,160.5 34.5,166.8 57.5,166.8 "
+        "C 91.5,166.8 113.5,150.0 113.5,124.5 "
+        "C 113.5,101.0 97.5,89.5 67.5,81.8 "
+        "C 46.5,76.5 39.5,71.5 39.5,61.0 "
+        "C 39.5,49.5 49.0,43.8 63.0,43.8 "
+        "C 76.5,43.8 86.0,49.0 93.0,59.0 Z"
+    )
+    dollar_bar = flared_stem(53.5, 12.0, 180.0, 15.0, 2.0, 2.0, 2.0, 2.0)
+    g["$"] = {
+        "adv": 122,
+        "svg": f'<path fill="currentColor" d="{dollar_s}"/><path fill="currentColor" d="{dollar_bar}"/>',
+    }
+
+    # ── # — Hash / Number sign (slightly slanted architectural lattice) ───────
+    h_s1 = "M 41.0,28.0 L 61.0,28.0 L 45.0,164.0 L 25.0,164.0 Z"
+    h_s2 = "M 87.0,28.0 L 107.0,28.0 L 91.0,164.0 L 71.0,164.0 Z"
+    h_b1 = "M 12.0,62.0 L 122.0,62.0 L 120.0,79.5 L 10.0,79.5 Z"
+    h_b2 = "M 6.0,112.5 L 116.0,112.5 L 114.0,130.0 L 4.0,130.0 Z"
+    g["#"] = {
+        "adv": 128,
+        "svg": (
+            f'<path fill="currentColor" d="{h_s1}"/>'
+            f'<path fill="currentColor" d="{h_s2}"/>'
+            f'<path fill="currentColor" d="{h_b1}"/>'
+            f'<path fill="currentColor" d="{h_b2}"/>'
+        ),
+    }
+
+    # ── @ — Humanist commercial at sign ───────────────────────────────────────
+    at_outer = (
+        "M 119.5,155.5 "
+        "C 107.5,165.0 91.5,170.5 73.5,170.5 "
+        "C 31.5,170.5 7.5,142.5 7.5,100.5 "
+        "C 7.5,55.5 34.5,24.5 77.5,24.5 "
+        "C 118.0,24.5 144.5,50.5 144.5,89.5 "
+        "C 144.5,121.0 128.5,140.5 107.5,140.5 "
+        "C 96.5,140.5 90.0,134.5 89.5,125.0 "
+        "C 83.0,134.0 74.0,139.0 62.5,139.0 "
+        "C 44.5,139.0 34.0,124.5 34.0,101.5 "
+        "C 34.0,75.0 49.0,57.5 69.5,57.5 "
+        "C 80.5,57.5 88.5,62.5 92.5,70.5 "
+        "L 95.5,60.0 L 113.0,60.0 L 106.5,113.0 "
+        "C 105.5,120.5 107.5,124.5 112.5,124.5 "
+        "C 122.0,124.5 129.0,111.5 129.0,90.5 "
+        "C 129.0,59.5 108.5,39.5 77.0,39.5 "
+        "C 44.5,39.5 24.5,63.5 24.5,100.5 "
+        "C 24.5,134.0 43.0,155.5 74.5,155.5 "
+        "C 89.0,155.5 101.5,151.0 111.5,143.5 Z "
+        # Inner 'a' counter (counter-clockwise)
+        "M 70.5,73.5 "
+        "C 59.5,73.5 52.0,84.5 52.0,100.5 "
+        "C 52.0,115.0 58.0,123.5 68.0,123.5 "
+        "C 79.0,123.5 87.0,112.0 87.0,95.5 "
+        "C 87.0,81.5 80.5,73.5 70.5,73.5 Z"
+    )
+    g["@"] = {"adv": 154, "svg": f'<path fill="currentColor" fill-rule="evenodd" d="{at_outer}"/>'}
+
+    # ── + = < > ~ — Harmonized operator suite centered on y = 104 ─────────────
+    op_y = 104.0
+    op_w = 17.5
+
+    # +
+    plus_h = f"M 11.0,{op_y - op_w * 0.5:.1f} L 97.0,{op_y - op_w * 0.5:.1f} L 97.0,{op_y + op_w * 0.5:.1f} L 11.0,{op_y + op_w * 0.5:.1f} Z"
+    plus_v = f"M {54.0 - op_w * 0.5:.1f},{op_y - 43.0:.1f} L {54.0 + op_w * 0.5:.1f},{op_y - 43.0:.1f} L {54.0 + op_w * 0.5:.1f},{op_y + 43.0:.1f} L {54.0 - op_w * 0.5:.1f},{op_y + 43.0:.1f} Z"
+    g["+"] = {"adv": 108, "svg": f'<path fill="currentColor" d="{plus_h}"/><path fill="currentColor" d="{plus_v}"/>'}
+
+    # =
+    eq_gap = 19.0
+    eq_t = f"M 11.0,{op_y - eq_gap - op_w * 0.5:.1f} L 97.0,{op_y - eq_gap - op_w * 0.5:.1f} L 97.0,{op_y - eq_gap + op_w * 0.5:.1f} L 11.0,{op_y - eq_gap + op_w * 0.5:.1f} Z"
+    eq_b = f"M 11.0,{op_y + eq_gap - op_w * 0.5:.1f} L 97.0,{op_y + eq_gap - op_w * 0.5:.1f} L 97.0,{op_y + eq_gap + op_w * 0.5:.1f} L 11.0,{op_y + eq_gap + op_w * 0.5:.1f} Z"
+    g["="] = {"adv": 108, "svg": f'<path fill="currentColor" d="{eq_t}"/><path fill="currentColor" d="{eq_b}"/>'}
+
+    # < and >
+    lt_path = (
+        f"M 93.0,{op_y - 42.0:.1f} L 93.0,{op_y - 23.0:.1f} "
+        f"L 36.5,{op_y:.1f} L 93.0,{op_y + 23.0:.1f} "
+        f"L 93.0,{op_y + 42.0:.1f} L 12.0,{op_y + 8.5:.1f} "
+        f"L 12.0,{op_y - 8.5:.1f} Z"
+    )
+    gt_path = (
+        f"M 15.0,{op_y - 42.0:.1f} L 96.0,{op_y - 8.5:.1f} "
+        f"L 96.0,{op_y + 8.5:.1f} L 15.0,{op_y + 42.0:.1f} "
+        f"L 15.0,{op_y + 23.0:.1f} L 71.5,{op_y:.1f} "
+        f"L 15.0,{op_y - 23.0:.1f} Z"
+    )
+    g["<"] = {"adv": 108, "svg": f'<path fill="currentColor" d="{lt_path}"/>'}
+    g[">"] = {"adv": 108, "svg": f'<path fill="currentColor" d="{gt_path}"/>'}
+
+    # ~ — Calligraphic tilde centered at y = 104
+    tilde_path = (
+        f"M 9.0,{op_y + 11.0:.1f} "
+        f"C 12.5,{op_y - 12.5:.1f} 23.5,{op_y - 22.0:.1f} 37.5,{op_y - 22.0:.1f} "
+        f"C 50.5,{op_y - 22.0:.1f} 60.5,{op_y - 9.0:.1f} 71.5,{op_y - 9.0:.1f} "
+        f"C 79.5,{op_y - 9.0:.1f} 84.5,{op_y - 14.5:.1f} 87.5,{op_y - 22.5:.1f} "
+        f"L 99.5,{op_y - 12.5:.1f} "
+        f"C 95.5,{op_y + 10.5:.1f} 84.5,{op_y + 20.5:.1f} 70.5,{op_y + 20.5:.1f} "
+        f"C 57.5,{op_y + 20.5:.1f} 47.5,{op_y + 7.5:.1f} 36.5,{op_y + 7.5:.1f} "
+        f"C 28.5,{op_y + 7.5:.1f} 23.5,{op_y + 13.0:.1f} 20.5,{op_y + 21.0:.1f} Z"
+    )
+    g["~"] = {"adv": 108, "svg": f'<path fill="currentColor" d="{tilde_path}"/>'}
+
+    # ── * — 5-petaled sculpted lapidary asterisk ──────────────────────────────
+    ast_cx, ast_cy = 44.0, 58.0
+    ast_petals = []
+    for i in range(5):
+        ang = -math.pi / 2 + i * (2.0 * math.pi / 5.0)
+        ca, sa = math.cos(ang), math.sin(ang)
+        nx, ny = -sa, ca
+        r_tip = 31.0
+        w_base = 5.8
+        w_tip = 9.2
+        p1 = (ast_cx + nx * w_base, ast_cy + ny * w_base)
+        p2 = (ast_cx + ca * r_tip + nx * w_tip, ast_cy + sa * r_tip + ny * w_tip)
+        p3 = (ast_cx + ca * r_tip - nx * w_tip, ast_cy + sa * r_tip - ny * w_tip)
+        p4 = (ast_cx - nx * w_base, ast_cy - ny * w_base)
+        ast_petals.append(
+            f'<path fill="currentColor" d="M {p1[0]:.1f},{p1[1]:.1f} L {p2[0]:.1f},{p2[1]:.1f} '
+            f'L {p3[0]:.1f},{p3[1]:.1f} L {p4[0]:.1f},{p4[1]:.1f} Z"/>'
+        )
+    ast_petals.append(oval_dot(ast_cx, ast_cy, 11.0, 11.0))
+    g["*"] = {"adv": 88, "svg": "".join(ast_petals)}
+
+    # ── _ — Underscore (clean architectural sub-baseline rule) ────────────────
+    g["_"] = {"adv": 110, "svg": '<path fill="currentColor" d="M 4.0,176.0 L 106.0,176.0 L 106.0,192.5 L 4.0,192.5 Z"/>'}
+
+    # ── [ and ] — Architectural square brackets (y = 16..182, matching parens) ─
+    br_top, br_bot = 16.0, 182.0
+    lbrack = (
+        f"M 16.0,{br_top:.1f} L 59.0,{br_top:.1f} L 57.0,{br_top + 17.5:.1f} L 37.5,{br_top + 17.5:.1f} "
+        f"L 37.5,{br_bot - 17.5:.1f} L 57.0,{br_bot - 17.5:.1f} L 59.0,{br_bot:.1f} L 16.0,{br_bot:.1f} Z"
+    )
+    rbrack = (
+        f"M 9.0,{br_top:.1f} L 52.0,{br_top:.1f} L 52.0,{br_bot:.1f} L 9.0,{br_bot:.1f} "
+        f"L 11.0,{br_bot - 17.5:.1f} L 30.5,{br_bot - 17.5:.1f} L 30.5,{br_top + 17.5:.1f} L 11.0,{br_top + 17.5:.1f} Z"
+    )
+    g["["] = {"adv": 68, "svg": f'<path fill="currentColor" d="{lbrack}"/>'}
+    g["]"] = {"adv": 68, "svg": f'<path fill="currentColor" d="{rbrack}"/>'}
+
+    # ── { and } — Sculpted calligraphic curly braces (y = 16..182) ────────────
+    lbrace = (
+        "M 64.0,16.0 L 64.0,33.5 "
+        "C 51.0,33.5 46.5,38.0 46.5,51.0 "
+        "L 46.5,73.5 "
+        "C 46.5,89.0 39.5,95.5 27.5,99.0 "
+        "C 39.5,102.5 46.5,109.0 46.5,124.5 "
+        "L 46.5,147.0 "
+        "C 46.5,160.0 51.0,164.5 64.0,164.5 "
+        "L 64.0,182.0 L 58.0,182.0 "
+        "C 35.0,182.0 24.5,171.0 24.5,148.5 "
+        "L 24.5,125.0 "
+        "C 24.5,113.5 19.5,108.5 8.5,108.5 "
+        "L 8.5,89.5 "
+        "C 19.5,89.5 24.5,84.5 24.5,73.0 "
+        "L 24.5,49.5 "
+        "C 24.5,27.0 35.0,16.0 58.0,16.0 Z"
+    )
+    rbrace = (
+        "M 10.0,16.0 L 16.0,16.0 "
+        "C 39.0,16.0 49.5,27.0 49.5,49.5 "
+        "L 49.5,73.0 "
+        "C 49.5,84.5 54.5,89.5 65.5,89.5 "
+        "L 65.5,108.5 "
+        "C 54.5,108.5 49.5,113.5 49.5,125.0 "
+        "L 49.5,148.5 "
+        "C 49.5,171.0 39.0,182.0 16.0,182.0 "
+        "L 10.0,182.0 L 10.0,164.5 "
+        "C 23.0,164.5 27.5,160.0 27.5,147.0 "
+        "L 27.5,124.5 "
+        "C 27.5,109.0 34.5,102.5 46.5,99.0 "
+        "C 34.5,95.5 27.5,89.0 27.5,73.5 "
+        "L 27.5,51.0 "
+        "C 27.5,38.0 23.0,33.5 10.0,33.5 Z"
+    )
+    g["{"] = {"adv": 74, "svg": f'<path fill="currentColor" d="{lbrace}"/>'}
+    g["}"] = {"adv": 74, "svg": f'<path fill="currentColor" d="{rbrace}"/>'}
+
+    # ── \ — Reverse solidus (exact horizontal mirror of /) ────────────────────
+    bslash_path = (
+        "M 6.0,20.0 L 30.0,20.0 "
+        "C 47.0,66.0 71.0,130.0 90.0,176.0 "
+        "L 66.0,176.0 "
+        "C 47.0,130.0 23.0,66.0 6.0,20.0 Z"
+    )
+    g["\\"] = {"adv": 96, "svg": f'<path fill="currentColor" d="{bslash_path}"/>'}
+
+    # ── | — Vertical bar (poised architectural rule y = 14..186) ──────────────
+    g["|"] = {"adv": 52, "svg": f'<path fill="currentColor" d="{flared_stem(16.5, 14.0, 186.0, 19.0, 2.0, 2.0, 2.0, 2.0)}"/>'}
+
+    # ── ^ — Circumflex / Caret ────────────────────────────────────────────────
+    caret_path = "M 49.0,25.0 L 89.0,80.0 L 68.5,80.0 L 49.0,51.0 L 29.5,80.0 L 9.0,80.0 Z"
+    g["^"] = {"adv": 98, "svg": f'<path fill="currentColor" d="{caret_path}"/>'}
+
+    # ── ` — Grave accent / Backtick ───────────────────────────────────────────
+    grave_path = "M 13.0,24.0 L 35.5,24.0 L 52.0,61.0 L 37.5,61.0 Z"
+    g["`"] = {"adv": 64, "svg": f'<path fill="currentColor" d="{grave_path}"/>'}
+
+    # ── ‘ ’ “ ” — Typographic curly quotes (sculpted teardrop harmony) ────────
+    def curly_right(cx, cy=40.5, rx=13.4, ry=12.8):
+        return (
+            f"M {cx:.1f},{cy - ry:.1f} "
+            f"C {cx + rx * 0.92:.1f},{cy - ry:.1f} {cx + rx:.1f},{cy - ry * 0.35:.1f} {cx + rx:.1f},{cy + 1.5:.1f} "
+            f"C {cx + rx:.1f},{cy + 18.0:.1f} {cx + 5.5:.1f},{cy + 29.5:.1f} {cx - 9.0:.1f},{cy + 35.0:.1f} "
+            f"L {cx - 14.5:.1f},{cy + 25.0:.1f} "
+            f"C {cx - 4.0:.1f},{cy + 21.5:.1f} {cx + 1.5:.1f},{cy + 16.5:.1f} {cx + 2.0:.1f},{cy + 11.5:.1f} "
+            f"C {cx + 0.5:.1f},{cy + 12.0:.1f} {cx - 1.0:.1f},{cy + ry:.1f} {cx - 2.0:.1f},{cy + ry:.1f} "
+            f"C {cx - rx:.1f},{cy + ry:.1f} {cx - rx:.1f},{cy + ry * 0.35:.1f} {cx - rx:.1f},{cy:.1f} "
+            f"C {cx - rx:.1f},{cy - ry * 0.65:.1f} {cx - rx * 0.72:.1f},{cy - ry:.1f} {cx:.1f},{cy - ry:.1f} Z"
+        )
+
+    def curly_left(cx, cy=61.5, rx=13.4, ry=12.8):
+        return (
+            f"M {cx:.1f},{cy + ry:.1f} "
+            f"C {cx - rx * 0.92:.1f},{cy + ry:.1f} {cx - rx:.1f},{cy + ry * 0.35:.1f} {cx - rx:.1f},{cy - 1.5:.1f} "
+            f"C {cx - rx:.1f},{cy - 18.0:.1f} {cx - 5.5:.1f},{cy - 29.5:.1f} {cx + 9.0:.1f},{cy - 35.0:.1f} "
+            f"L {cx + 14.5:.1f},{cy - 25.0:.1f} "
+            f"C {cx + 4.0:.1f},{cy - 21.5:.1f} {cx - 1.5:.1f},{cy - 16.5:.1f} {cx - 2.0:.1f},{cy - 11.5:.1f} "
+            f"C {cx - 0.5:.1f},{cy - 12.0:.1f} {cx + 1.0:.1f},{cy - ry:.1f} {cx + 2.0:.1f},{cy - ry:.1f} "
+            f"C {cx + rx:.1f},{cy - ry:.1f} {cx + rx:.1f},{cy - ry * 0.35:.1f} {cx + rx:.1f},{cy:.1f} "
+            f"C {cx + rx:.1f},{cy + ry * 0.65:.1f} {cx + rx * 0.72:.1f},{cy + ry:.1f} {cx:.1f},{cy + ry:.1f} Z"
+        )
+
+    g["‘"] = {"adv": 46, "svg": f'<path fill="currentColor" d="{curly_left(22.0)}"/>'}
+    g["’"] = {"adv": 46, "svg": f'<path fill="currentColor" d="{curly_right(24.0)}"/>'}
+    g["“"] = {
+        "adv": 82,
+        "svg": f'<path fill="currentColor" d="{curly_left(22.0)}"/><path fill="currentColor" d="{curly_left(56.0)}"/>',
+    }
+    g["”"] = {
+        "adv": 82,
+        "svg": f'<path fill="currentColor" d="{curly_right(25.0)}"/><path fill="currentColor" d="{curly_right(59.0)}"/>',
+    }
+
+    # ── … — Horizontal Ellipsis ───────────────────────────────────────────────
+    g["…"] = {
+        "adv": 134,
+        "svg": (
+            oval_dot(25.0, y1 - 13.8, 14.6, 13.8)
+            + oval_dot(67.0, y1 - 13.8, 14.6, 13.8)
+            + oval_dot(109.0, y1 - 13.8, 14.6, 13.8)
+        ),
+    }
+
+    # ── • and · — Bullet & Middle Dot (centered on optical equator y = 104) ──
+    g["•"] = {"adv": 72, "svg": oval_dot(36.0, op_y, 22.0, 21.0)}
+    g["·"] = {"adv": 52, "svg": oval_dot(26.0, op_y, 14.6, 13.8)}
 
     return g

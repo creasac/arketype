@@ -1,38 +1,24 @@
 # Arketype
 
-An architectural display typeface built from parametric vector geometry.
+A custom typeface with 103 glyphs covering US English, numerals, and editorial punctuation.
+Try it live at **[arketype.creasac.com](https://arketype.creasac.com)**.
 
-![Arketype Type Specimen](specimen/banner.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="specimen/banner-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="specimen/banner-light.svg">
+  <img alt="Arketype Regular — Type Specimen" src="specimen/banner-dark.svg" width="100%">
+</picture>
 
-## Features
+### Install
 
-- **77 Glyphs**: Uppercase `A–Z`, lowercase `a–z`, lining numerals `0–9`, and basic punctuation (`. , : ; ! ? - – — ( ) ' " / &`).
-- **Optical Disambiguation**: Barred capital `I` paired with curved-tail lowercase `l`, sculpted `1`, and a slashed `0` distinct from capital `O`.
-- **OpenType Kerning**: Built-in `GPOS` kerning pairs for balanced display rhythm.
-- **Production Formats**: Desktop OpenType (`.otf`), TrueType (`.ttf`), and compressed web font (`.woff2`).
+| Target | How to use |
+| --- | --- |
+| **Desktop** | Download [`Arketype-Regular.otf`](dist/Arketype-Regular.otf) (or [`.ttf`](dist/Arketype-Regular.ttf)) and double-click to install on macOS, Windows, or Linux (`~/.local/share/fonts/`). |
+| **Web** | Serve [`dist/arketype.css`](dist/arketype.css) alongside [`Arketype-Regular.woff2`](dist/Arketype-Regular.woff2) and set `font-family: "Arketype", sans-serif;`. |
+| **Specimen** | Visit [arketype.creasac.com](https://arketype.creasac.com) or serve [`index.html`](index.html) locally to type live and browse all 103 glyphs. |
 
-## Installation
-
-### Desktop
-Install either `dist/Arketype-Regular.otf` or `dist/Arketype-Regular.ttf` using your OS font manager (Font Book on macOS, Fonts on Windows, or `~/.local/share/fonts/` on Linux).
-
-### Web
-Include `dist/arketype.css` (alongside the font files in `dist/`) and apply the family in CSS:
-
-```css
-@import "./dist/arketype.css";
-
-h1 {
-  font-family: "Arketype", sans-serif;
-  font-weight: 400;
-}
-```
-
-## Specimen
-
-Open `specimen/index.html` in any modern browser to preview the compiled font across sizes and type live text.
-
-## Building from Source
+<details>
+<summary><strong>Build from source</strong></summary>
 
 ```bash
 python3 -m venv .venv
@@ -40,34 +26,4 @@ python3 -m venv .venv
 .venv/bin/python src/build.py
 ```
 
-This deterministically compiles `dist/Arketype-Regular.otf`, `dist/Arketype-Regular.ttf`, `dist/Arketype-Regular.woff2`, and `dist/arketype.css`.
-
-## Repository Layout
-
-```text
-arketype/
-├── dist/
-│   ├── Arketype-Regular.otf
-│   ├── Arketype-Regular.ttf
-│   ├── Arketype-Regular.woff2
-│   └── arketype.css
-├── specimen/
-│   ├── banner.svg
-│   └── index.html
-├── src/
-│   ├── build.py
-│   ├── letters.py
-│   └── numerals_punct.py
-├── requirements.txt
-└── README.md
-```
-
-## Metrics
-
-| Property | Value |
-| --- | --- |
-| Units Per Em | 1000 |
-| Cap Height | 700 |
-| x-Height | 480 |
-| Ascender | 800 |
-| Descender | -200 |
+</details>

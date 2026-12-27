@@ -52,8 +52,8 @@ SVG_X_HEIGHT = 136.0 * 0.685
 SCALE = CAP_HEIGHT / SVG_CAP_H
 X_HEIGHT = round(SVG_X_HEIGHT * SCALE)
 
-# Default sidebearing pad (+2.5u per side matches +5u optical display rhythm)
-SIDE_PAD_SVG = 2.5
+# Tight display sidebearing calibration (bakes crisp -0.05em optical rhythm as 0em default)
+SIDE_PAD_SVG = -2.35
 MATRIX = (SCALE, 0.0, 0.0, -SCALE, SIDE_PAD_SVG * SCALE, SVG_BASELINE_Y * SCALE)
 
 # Standard Adobe Glyph List names
@@ -65,6 +65,13 @@ GLYPH_NAMES = {
     "!": "exclam", "?": "question", "-": "hyphen", "–": "endash",
     "—": "emdash", "(": "parenleft", ")": "parenright", "'": "quotesingle",
     '"': "quotedbl", "/": "slash", "&": "ampersand",
+    "%": "percent", "$": "dollar", "@": "at", "#": "numbersign",
+    "+": "plus", "=": "equal", "*": "asterisk", "_": "underscore",
+    "[": "bracketleft", "]": "bracketright", "{": "braceleft", "}": "braceright",
+    "<": "less", ">": "greater", "\\": "backslash", "|": "bar",
+    "~": "asciitilde", "^": "asciicircum", "`": "grave",
+    "‘": "quoteleft", "’": "quoteright", "“": "quotedblleft", "”": "quotedblright",
+    "…": "ellipsis", "•": "bullet", "·": "periodcentered",
 }
 
 # Optical kerning pairs (in SVG design units)
@@ -79,6 +86,7 @@ KERN_SVG = {
     ("2", "0"): -2, ("F", "."): -12, ("P", "."): -12, ("T", "."): -10, ("V", "."): -12,
     ("Y", "."): -12, ("W", "."): -10, ("r", "."): -8, ("r", ","): -8, ("v", "."): -8,
     ("w", "."): -8, ("y", "."): -8, ("t", "'"): -4, ("'", "s"): -6,
+    ("t", "’"): -4, ("’", "s"): -6,
 }
 
 
@@ -226,13 +234,17 @@ def compile_fonts(glyphs: dict[str, dict]) -> None:
         list("ABCDEFGHIJKLMNOPQRSTUVWXYZ")
         + list("abcdefghijklmnopqrstuvwxyz")
         + list("0123456789")
-        + [".", ",", ":", ";", "!", "?", "-", "–", "—", "(", ")", "'", '"', "/", "&"]
+        + [
+            ".", ",", ":", ";", "!", "?", "-", "–", "—", "(", ")", "'", '"', "/", "&",
+            "%", "$", "@", "#", "+", "=", "*", "_", "[", "]", "{", "}", "<", ">", "\\", "|", "~", "^", "`",
+            "‘", "’", "“", "”", "…", "•", "·",
+        ]
     )
 
     glyph_order = [".notdef", "space"] + [glyph_name(ch) for ch in ordered_chars]
     cmap: dict[int, str] = {ord(" "): "space"}
     paths: dict[str, pathops.Path] = {".notdef": _notdef_path(), "space": pathops.Path()}
-    advances: dict[str, int] = {".notdef": 600, "space": round(52.0 * SCALE)}
+    advances: dict[str, int] = {".notdef": 600, "space": round(46.0 * SCALE)}
 
     for ch in ordered_chars:
         gname = glyph_name(ch)
@@ -315,7 +327,7 @@ def compile_fonts(glyphs: dict[str, dict]) -> None:
             "}\n"
         )
 
-    banner_path = render_readme_banner(otf_path)
+    banner_light, banner_dark = render_readme_banners(otf_path)
 
     print(
         f"Built {len(glyph_order)} glyphs -> "
@@ -323,26 +335,25 @@ def compile_fonts(glyphs: dict[str, dict]) -> None:
         f"{os.path.relpath(ttf_path, ROOT_DIR)}, "
         f"{os.path.relpath(woff2_path, ROOT_DIR)}, "
         f"{os.path.relpath(css_path, ROOT_DIR)}, "
-        f"{os.path.relpath(banner_path, ROOT_DIR)}"
+        f"{os.path.relpath(banner_light, ROOT_DIR)}, "
+        f"{os.path.relpath(banner_dark, ROOT_DIR)}"
     )
 
 
-def render_readme_banner(otf_path: str) -> str:
-    """Render a self-contained vector specimen banner directly from the compiled OTF."""
+def render_readme_banners(otf_path: str) -> tuple[str, str]:
+    """Render self-contained light and dark vector specimen banners from the compiled OTF."""
     os.makedirs(SPECIMEN_DIR, exist_ok=True)
     font = TTFont(otf_path)
     glyph_set = font.getGlyphSet()
     cmap = font.getBestCmap()
     hmtx = font["hmtx"].metrics
 
-    # Extract exact SVG path strings from the compiled CFF outlines
     svg_paths: dict[str, str] = {}
     for gname in font.getGlyphOrder():
         pen = SVGPathPen(glyph_set)
         glyph_set[gname].draw(pen)
         svg_paths[gname] = pen.getCommands()
 
-    # Exact kerning lookup in font units
     kern_fu = {(a, b): round(v * SCALE) for (a, b), v in KERN_SVG.items()}
 
     def typeset_fu(text: str, extra_track: float = 0.0) -> tuple[str, float]:
@@ -365,7 +376,7 @@ def render_readme_banner(otf_path: str) -> str:
         x: float,
         baseline_y: float,
         font_size_px: float,
-        color: str = "#0E0E10",
+        color: str,
         extra_track: float = 0.0,
         max_width: float | None = None,
         align: str = "left",
@@ -375,93 +386,103 @@ def render_readme_banner(otf_path: str) -> str:
         if max_width is not None and total_w * sc > max_width:
             sc = max_width / total_w
         draw_x = x - (total_w * sc) if align == "right" else x
-        # Flip Y axis from font space (Y-up) to SVG space (Y-down)
         return (
             f'<g fill="{color}" transform="translate({draw_x:.1f} {baseline_y:.1f}) scale({sc:.5f} {-sc:.5f})">'
             f"{inner}</g>"
         )
 
-    W, H = 1200, 650
-    pad_x = 64.0
+    W, H = 1200, 540
+    pad_x = 68.0
     inner_w = W - pad_x * 2
 
-    hero_svg = place_line("Arketype", pad_x, 210.0, 174.0, "#0E0E10")
-    sub_svg = place_line(
-        "Arkepedia 2026 — Arts & Sciences (1985–2026)",
-        pad_x,
-        304.0,
-        44.0,
-        "#2A292E",
-        max_width=inner_w,
-    )
+    themes = {
+        "banner-light.svg": {
+            "bg": "#FAF7F0",
+            "border": "#DDD6C8",
+            "rule": "#E4DEC9",
+            "ink": "#0E0E10",
+            "sub": "#2C2B30",
+            "muted": "#6B665C",
+        },
+        "banner-dark.svg": {
+            "bg": "#0D0E11",
+            "border": "#262830",
+            "rule": "#22242C",
+            "ink": "#F5F2EA",
+            "sub": "#C8C3B8",
+            "muted": "#868178",
+        },
+    }
 
-    upper_svg = place_line(
-        "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
-        pad_x,
-        392.0,
-        46.0,
-        "#0E0E10",
-        extra_track=110.0,
-        max_width=inner_w,
-    )
-    lower_svg = place_line(
-        "abcdefghijklmnopqrstuvwxyz",
-        pad_x,
-        458.0,
-        46.0,
-        "#0E0E10",
-        extra_track=110.0,
-        max_width=inner_w,
-    )
-    num_punct_svg = place_line(
-        "0123456789   . , : ; ! ?  -  –  —  ( )  ' \"  / &",
-        pad_x,
-        524.0,
-        45.0,
-        "#0E0E10",
-        extra_track=65.0,
-        max_width=inner_w,
-    )
+    written: list[str] = []
+    for filename, t in themes.items():
+        # Top display pair: ARKETYPE  arketype (fullcap + lowercap)
+        pair_size = 96.0
+        upper_inner, upper_w_fu = typeset_fu("ARKETYPE")
+        pair_sc = pair_size / UPM
+        upper_svg = (
+            f'<g fill="{t["ink"]}" transform="translate({pad_x:.1f} 178.0) scale({pair_sc:.5f} {-pair_sc:.5f})">'
+            f"{upper_inner}</g>"
+        )
+        lower_x = pad_x + upper_w_fu * pair_sc + 42.0
+        lower_svg = place_line("arketype", lower_x, 178.0, pair_size, t["muted"])
 
-    clarity_left = place_line("O0O  /  I1l", pad_x, 604.0, 38.0, "#0E0E10")
-    clarity_right = place_line(
-        "What's next?! (98.5 / 100)",
-        W - pad_x,
-        604.0,
-        38.0,
-        "#3A3834",
-        max_width=W - pad_x * 2 - 340.0,
-        align="right",
-    )
+        # Quote 1 — Richard Feynman
+        q1_a = place_line(
+            "“I would rather have questions that can’t be answered",
+            pad_x,
+            298.0,
+            42.0,
+            t["ink"],
+            max_width=inner_w,
+        )
+        q1_b = place_line(
+            "than answers that can’t be questioned.”",
+            pad_x,
+            354.0,
+            42.0,
+            t["ink"],
+            max_width=inner_w,
+        )
+        q1_attr = place_line("— Richard Feynman", W - pad_x, 354.0, 26.0, t["muted"], align="right")
 
-    banner = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" aria-label="Arketype Regular display typeface specimen">
-  <rect x="1" y="1" width="{W - 2}" height="{H - 2}" rx="18" fill="#FAF7F0" stroke="#DDD6C8" stroke-width="2"/>
+        # Quote 2 — Dieter Rams
+        q2_left = place_line(
+            "“Good design is as little design as possible.”",
+            pad_x,
+            476.0,
+            30.0,
+            t["sub"],
+            max_width=inner_w - 240.0,
+        )
+        q2_right = place_line("— Dieter Rams", W - pad_x, 476.0, 24.0, t["muted"], align="right")
 
-  <!-- Top editorial header -->
-  <text x="{pad_x:.0f}" y="52" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="600" letter-spacing="1.6" fill="#6B665C">ARKETYPE REGULAR · V1.000</text>
-  <text x="{W - pad_x:.0f}" y="52" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="500" letter-spacing="1.2" fill="#6B665C">77 GLYPHS · OTF · TTF · WOFF2</text>
-  <line x1="{pad_x:.0f}" y1="70" x2="{W - pad_x:.0f}" y2="70" stroke="#E4DEC9" stroke-width="1"/>
+        banner = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" aria-label="Arketype Regular display typeface specimen">
+  <rect x="1" y="1" width="{W - 2}" height="{H - 2}" rx="18" fill="{t['bg']}" stroke="{t['border']}" stroke-width="2"/>
 
-  <!-- Hero title & editorial subtitle -->
-  {hero_svg}
-  {sub_svg}
+  <text x="{pad_x:.0f}" y="52" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="600" letter-spacing="1.6" fill="{t['muted']}">ARKETYPE REGULAR · V1.000</text>
+  <text x="{W - pad_x:.0f}" y="52" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="500" letter-spacing="1.2" fill="{t['muted']}">103 GLYPHS · OTF · TTF · WOFF2</text>
+  <line x1="{pad_x:.0f}" y1="72" x2="{W - pad_x:.0f}" y2="72" stroke="{t['rule']}" stroke-width="1"/>
 
-  <!-- Full character set -->
-  <line x1="{pad_x:.0f}" y1="336" x2="{W - pad_x:.0f}" y2="336" stroke="#E4DEC9" stroke-width="1"/>
   {upper_svg}
   {lower_svg}
-  {num_punct_svg}
 
-  <!-- Optical clarity strip -->
-  <line x1="{pad_x:.0f}" y1="554" x2="{W - pad_x:.0f}" y2="554" stroke="#E4DEC9" stroke-width="1"/>
-  {clarity_left}
-  {clarity_right}
+  <line x1="{pad_x:.0f}" y1="228" x2="{W - pad_x:.0f}" y2="228" stroke="{t['rule']}" stroke-width="1"/>
+  {q1_a}
+  {q1_b}
+  {q1_attr}
+
+  <line x1="{pad_x:.0f}" y1="410" x2="{W - pad_x:.0f}" y2="410" stroke="{t['rule']}" stroke-width="1"/>
+  {q2_left}
+  {q2_right}
 </svg>
 """
-    banner_path = os.path.join(SPECIMEN_DIR, "banner.svg")
-    with open(banner_path, "w", encoding="utf-8") as fh:
-        fh.write(banner)
-    return banner_path
+        out_path = os.path.join(SPECIMEN_DIR, filename)
+        with open(out_path, "w", encoding="utf-8") as fh:
+            fh.write(banner)
+        written.append(out_path)
+
+    return written[0], written[1]
 
 
 def main() -> None:
